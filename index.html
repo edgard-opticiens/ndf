@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Note de frais — Edgard Opticiens</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+:root{
+  --bleu:#0b3d62; --bleu2:#155a8a; --accent:#1b9e77; --gris:#5b6470;
+  --bg:#eef1f5; --card:#ffffff; --bord:#d8dee6; --rouge:#c0392b; --jaune:#fff6db; --jaune-b:#e6c200;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  background:var(--bg);color:#1c2530;font-size:15px;line-height:1.45}
+.wrap{max-width:920px;margin:0 auto;padding:14px}
+header.app{background:linear-gradient(135deg,var(--bleu),var(--bleu2));color:#fff;border-radius:14px;
+  padding:16px 18px;margin-bottom:14px;box-shadow:0 3px 10px rgba(11,61,98,.18)}
+header.app h1{margin:0;font-size:19px;font-weight:700}
+header.app .sub{font-size:12.5px;opacity:.9;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--bord);border-radius:14px;padding:16px;margin-bottom:14px;
+  box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h2{margin:0 0 12px;font-size:15px;color:var(--bleu);font-weight:700;
+  display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--bord);padding-bottom:8px}
+.card h2 .n{background:var(--bleu);color:#fff;width:22px;height:22px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 auto}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--gris);margin:0 0 4px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--bord);border-radius:9px;
+  font-size:15px;font-family:inherit;background:#fff;color:#1c2530}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--bleu2);box-shadow:0 0 0 3px rgba(21,90,138,.12)}
+textarea{resize:vertical;min-height:38px;line-height:1.35;overflow:hidden}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:1fr 1fr}
+@media(max-width:640px){.g2{grid-template-columns:1fr}}
+.field{margin-bottom:0}
+.routebox{margin-top:10px;font-size:12.5px;background:#eef6f2;border:1px solid #cfe6dc;border-radius:9px;padding:9px 11px}
+.routebox b{color:var(--accent)}
+
+.ligne{border:1px solid var(--bord);border-radius:11px;padding:11px 12px;margin-bottom:10px;background:#fafbfc;position:relative}
+.ligne .lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ligne .lh b{color:var(--bleu);font-size:12.5px}
+.del-ligne{background:#fbe9e7;color:var(--rouge);border:1px solid #f3c4bd;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer}
+.l-row{display:grid;grid-template-columns:1.4fr 1fr;gap:9px;margin-bottom:8px}
+@media(max-width:560px){.l-row{grid-template-columns:1fr}}
+.amt-zone{display:grid;gap:9px;margin-top:4px}
+.amt-3{grid-template-columns:1fr 1fr 1fr}.amt-1{grid-template-columns:1fr}
+@media(max-width:560px){.amt-3{grid-template-columns:1fr 1fr}}
+.amount{text-align:right}.ro{background:#eef2f6;color:var(--bleu);font-weight:700}
+.km-hint{font-size:12px;color:var(--accent);font-weight:700;margin-top:2px}
+.ht-warn{font-size:11.5px;color:#9a7b00;background:var(--jaune);border:1px solid var(--jaune-b);border-radius:7px;padding:5px 8px;margin-top:2px}
+.addbtn{background:#eaf2f8;color:var(--bleu2);border:1px dashed var(--bleu2);border-radius:10px;padding:11px;width:100%;font-size:14px;font-weight:600;cursor:pointer}
+
+.bareme-box{background:#f4f7fa;border:1px solid var(--bord);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--gris)}
+.bareme-box table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}
+.bareme-box th,.bareme-box td{border:1px solid var(--bord);padding:3px 6px;text-align:center}
+.bareme-box th{background:#e8edf3;color:var(--bleu)}
+.lock{font-size:11px;color:#8a93a0;font-style:italic;margin-top:6px}
+
+.totaux{background:linear-gradient(135deg,#0b3d62,#155a8a);color:#fff;border-radius:12px;padding:15px}
+.totaux .row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:13.5px;border-bottom:1px solid rgba(255,255,255,.12)}
+.totaux .row.tva{font-weight:700;color:#ffe9a8}
+.totaux .row.grand{font-size:19px;font-weight:800;border:none;margin-top:8px;padding-top:10px;border-top:2px solid rgba(255,255,255,.4)}
+.totaux .row span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.totaux .row span:first-child{word-break:break-word}
+
+.just-zone{border:2px dashed var(--bleu2);border-radius:12px;padding:16px;text-align:center;background:#f6fafd;cursor:pointer}
+.just-zone:hover{background:#eef6fc}.just-zone .big{font-size:28px}
+.just-list{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.just-item{border:1px solid var(--bord);border-radius:9px;padding:8px;background:#fff;font-size:11px;position:relative;text-align:center}
+.just-item .ic{height:44px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.just-item.up .ic{color:var(--accent)}
+.just-item.err .ic{color:var(--rouge)}
+.just-item.err{border-color:#f3c4bd;background:#fff8f7}
+.just-item .nm{margin-top:4px;word-break:break-word;line-height:1.2;max-height:28px;overflow:hidden}
+.just-item .rm{position:absolute;top:-7px;right:-7px;background:var(--rouge);color:#fff;border:none;border-radius:50%;width:22px;height:22px;font-size:14px;cursor:pointer;line-height:1}
+.just-item .st{font-size:10px;color:var(--accent);font-weight:700;margin-top:2px}
+.just-item.err .st{color:var(--rouge)}
+.just-item .retry{margin-top:5px;background:#fff;color:var(--bleu2);border:1px solid var(--bord);border-radius:7px;padding:3px 7px;font-size:10.5px;font-weight:600;cursor:pointer;width:100%}
+
+.sig-pad .who{font-size:13px;color:var(--bleu);margin-bottom:5px;font-weight:700}
+.sig-area{border:1px solid var(--bord);border-radius:10px;background:#fff;height:155px;position:relative;touch-action:none;overflow:hidden;background-color:#fff}
+.sig-area svg{display:block;width:100%;height:100%;background-color:#fff}
+.sig-hint{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;color:#b8c0ca;font-size:13px;pointer-events:none}
+.sig-clr{margin-top:6px;background:#fff;color:var(--bleu);border:1px solid var(--bord);border-radius:9px;padding:7px;width:100%;font-weight:600;font-size:13px;cursor:pointer}
+
+.prev-sig{border:1px solid var(--bord);border-radius:9px;padding:8px;background:#fafbfc;margin-bottom:10px}
+.prev-sig .who{font-size:11px;color:var(--gris);font-weight:700;margin-bottom:4px}
+
+.chk-row{display:flex;gap:10px;align-items:flex-start;background:var(--jaune);border:1px solid var(--jaune-b);border-radius:10px;padding:12px;margin:10px 0;font-size:13.5px}
+.chk-row input{width:20px;height:20px;flex:0 0 auto;margin-top:1px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;border-radius:11px;padding:14px 18px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;width:100%;margin-bottom:8px}
+.btn.primary{background:linear-gradient(135deg,var(--bleu),var(--bleu2));color:#fff}
+.btn.green{background:linear-gradient(135deg,#147a5a,#1b9e77);color:#fff}
+.btn.ghost{background:#fff;color:var(--bleu);border:1px solid var(--bord)}
+.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.note{font-size:12.5px;color:var(--gris);background:#f4f7fa;border-left:3px solid var(--bleu2);padding:9px 12px;border-radius:0 8px 8px 0;margin:0 0 12px}
+.err{font-size:12.5px;color:var(--rouge);background:#fbe9e7;border-left:3px solid var(--rouge);padding:9px 12px;border-radius:0 8px 8px 0;margin:0 0 12px;display:none}
+.spin{position:fixed;inset:0;background:rgba(255,255,255,.85);display:none;align-items:center;justify-content:center;z-index:60;flex-direction:column;gap:14px}
+.spin.on{display:flex}.spin .s{width:42px;height:42px;border:4px solid #d8e2ec;border-top-color:var(--bleu);border-radius:50%;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+#printDoc{position:absolute;left:-10000px;top:0;width:780px;background:#fff}
+.okbox{text-align:center;padding:40px 20px}
+.okbox .big{font-size:44px}
+.readonly-field{background:#f4f7fa;border:1px solid var(--bord);border-radius:9px;padding:9px 11px;font-size:14px;color:#1c2530}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="app">
+    <h1>📝 Note de frais</h1>
+    <div class="sub">Edgard Opticiens · Générale d'Optique</div>
+  </header>
+
+  <div class="spin" id="spin"><div class="s"></div><div id="spinTxt" style="font-size:14px;color:var(--bleu);font-weight:600">Patientez…</div></div>
+
+  <!-- ===== MODE CHARGEMENT ===== -->
+  <div class="card hidden" id="cardLoading">
+    <div class="note">Chargement…</div>
+  </div>
+
+  <!-- ===== MODE FORMULAIRE (nouvelle note) ===== -->
+  <div id="modeNouveau" class="hidden">
+
+    <div class="card">
+      <h2><span class="n">1</span> Identité &amp; période</h2>
+      <div class="field" style="margin-bottom:12px"><label>Société</label><select id="soc"></select></div>
+      <div class="grid g2" style="margin-bottom:12px">
+        <div class="field"><label>Nom</label><input id="nom" placeholder="NOM"></div>
+        <div class="field"><label>Prénom</label><input id="prenom" placeholder="Prénom"></div>
+      </div>
+      <div class="field" style="margin-bottom:12px" id="collabEmailBlk"><label>E-mail personnel (facultatif — pour être prévenu quand la note sera transmise à la comptabilité)</label><input id="collabEmail" type="email" placeholder="prenom.nom@exemple.fr"></div>
+      <div class="grid g2" style="margin-bottom:12px">
+        <div class="field"><label>Mois concerné</label><select id="mois"></select></div>
+        <div class="field"><label>Année</label><select id="annee"></select></div>
+      </div>
+      <div class="routebox" id="routebox"></div>
+      <label class="chk-row"><input type="checkbox" id="estDirecteur">
+        <span>Je suis moi-même le <b>directeur / la directrice</b> de ce magasin — ma demande passera directement à l'étape suivante, sans repasser par moi-même.</span></label>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span> Dépenses</h2>
+      <div class="note">Pour chaque dépense : choisissez le <b>type</b>, le motif, puis le <b>montant HT</b> et la <b>TVA</b>
+        (le TTC se calcule tout seul). Pour un trajet véhicule, choisissez « Indemnités kilométriques » et saisissez les km.</div>
+      <div id="lignes"></div>
+      <button class="addbtn" id="addLigne">＋ Ajouter une dépense</button>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span> Véhicule (indemnités kilométriques)</h2>
+      <div class="grid g2">
+        <div class="field"><label>Puissance fiscale du véhicule (CV)</label>
+          <input id="cv" type="number" min="1" max="15" step="1" value="3" inputmode="numeric">
+          <div class="lock">Plafonné à 9 CV : au-delà, le taux de 9 CV s'applique.</div></div>
+        <div class="field"><label>Récapitulatif kilométrique</label><div class="bareme-box" id="ikSummary">—</div></div>
+      </div>
+      <div class="bareme-box" style="margin-top:12px">
+        <b>Barème fiscal 2026</b> (mis à jour par les RH — non modifiable)
+        <table>
+          <tbody><tr><th>CV</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9 et +</th></tr>
+          <tr><td>€/km</td><td>0,329</td><td>0,406</td><td>0,436</td><td>0,465</td><td>0,497</td><td>0,497</td><td>0,497</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">4</span> Récapitulatif</h2>
+      <div class="totaux" id="totaux"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">5</span> Justificatifs &amp; RIB</h2>
+      <div class="note">Joignez vos tickets, factures et votre RIB — ils seront transmis automatiquement à chaque étape, pas besoin de les envoyer vous-même.</div>
+      <div class="just-zone" id="justZone">
+        <div class="big">📎</div>
+        <div>Cliquez pour ajouter des fichiers</div>
+        <div style="font-size:11.5px;color:var(--gris);margin-top:4px">PDF, JPG ou PNG — 15 Mo max par fichier</div>
+        <input type="file" id="justInput" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none">
+      </div>
+      <div class="just-list" id="justList"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">6</span> Ma signature</h2>
+      <div class="note">Signez ci-dessous puis envoyez — la note partira automatiquement au bon destinataire selon votre société.</div>
+      <div class="sig-pad">
+        <div class="who">Collaborateur</div>
+        <div class="sig-area" id="sigAreaC"><div class="sig-hint" id="hintC">Signez ici</div></div>
+        <button class="sig-clr" id="clrC">Effacer</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="err" id="errNouveau"></div>
+      <button class="btn primary" id="btnEnvoi">✅ Signer &amp; envoyer la note de frais</button>
+    </div>
+
+  </div>
+
+  <!-- ===== MODE ETAPE (lien reçu) ===== -->
+  <div id="modeEtape" class="hidden">
+    <div class="card">
+      <h2><span class="n">👤</span> Note de frais à examiner</h2>
+      <div id="etapeIdentite"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">📋</span> Dépenses déclarées</h2>
+      <div id="etapeApercu"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">✍️</span> Signatures précédentes</h2>
+      <div id="etapeSigsPrec"></div>
+    </div>
+
+    <div class="card" id="cardSignerEtape">
+      <h2><span class="n">✍️</span> Votre signature (<span id="etapeRoleLabel">…</span>)</h2>
+      <div class="sig-pad">
+        <div class="sig-area" id="sigAreaX"><div class="sig-hint" id="hintX">Signez ici</div></div>
+        <button class="sig-clr" id="clrX">Effacer</button>
+      </div>
+      <div class="err" id="errEtape"></div>
+      <button class="btn primary" id="btnValiderEtape" style="margin-top:10px">✅ Signer &amp; transmettre</button>
+    </div>
+
+    <div class="card hidden" id="cardDejaFait">
+      <div class="note">Cette note de frais a déjà été traitée à cette étape.</div>
+    </div>
+  </div>
+
+  <!-- ===== CONFIRMATION ===== -->
+  <div id="modeOk" class="hidden">
+    <div class="card okbox">
+      <div class="big">✅</div>
+      <h2 style="color:var(--bleu)">Envoyé</h2>
+      <p id="okMsg" style="color:var(--gris)"></p>
+    </div>
+  </div>
+
+  <div style="text-align:center;font-size:11px;color:#9aa3ae;margin:16px 0">Edgard Opticiens — outil interne</div>
+</div>
+
+<div id="printDoc"></div>
+
+<script>
+/* ===== CONFIG BACKEND ===== */
+var URL_ETAPE  = 'https://edgard-opticiens.app.n8n.cloud/webhook/ndf-etape';
+var URL_GET    = 'https://edgard-opticiens.app.n8n.cloud/webhook/ndf-get';
+var URL_UPLOAD = 'https://edgard-opticiens.app.n8n.cloud/webhook/ndf-upload';
+var URL_JUSTIF = 'https://edgard-opticiens.app.n8n.cloud/webhook/ndf-justificatifs';
+// Doit rester sous la limite reelle de validation cote n8n (noeud "Router" du workflow
+// "NDF - Etape signature" : PDF_MAX_B64_CHARS = 10 000 000 caracteres base64, soit ~7,5 Mo
+// de PDF brut). Corrige le 2026-11-10 : l'ancienne valeur (11 Mo brut, ~14,7 Mo en base64)
+// etait trop permissive et laissait passer des notes que n8n rejetait ensuite silencieusement
+// avec "PDF invalide" (vu sur une note avec un justificatif volumineux).
+var MAX_FINAL_BYTES = 7 * 1024 * 1024;
+var MAX_SIZE = 15 * 1024 * 1024;
+// Verrou cote collaborateur (2026-11-10) : la note de frais complete (texte + tous les
+// justificatifs) ne doit JAMAIS etre envoyee en deux morceaux (PDF seul + liens) -- elle part
+// toujours en un seul fichier, comme prevu a l'origine. Pour garantir ca sans jamais depasser
+// MAX_FINAL_BYTES, on plafonne la somme des justificatifs (apres compression des photos) a ce
+// total ; le reliquat (~1 Mo) couvre la page de note elle-meme + l'overhead PDF/base64.
+var MAX_TOTAL_JUSTIF_BYTES = 6 * 1024 * 1024;
+// Compression des photos de justificatifs : appliquee desormais DES L'AJOUT (et plus seulement
+// au moment de l'assemblage final), pour que la taille retenue par le verrou ci-dessus soit la
+// taille reelle qui partira dans le PDF, et pour reduire ce qui est stocke sur OneDrive.
+var IMG_MAX_DIM = 1600;
+var IMG_QUALITY = 0.78;
+
+/* ===== RÉFÉRENCES ===== */
+var SOCIETES=["SAS EDGARD DEVELOPPEMENT","SAS ANGO","SAS BORDO","SAS BIARRO","SAS CAENPO","SAS GIRO",
+"SAS HAVRO","SAS JISAM","SAS LYONO","SAS MANSO","SAS MARSEILLO","SAS NANCEO","SAS NICEO","SAS NANTO",
+"SAS ORLO","SAS REIMO","SAS STRABO","SAS TURO","SARL CHATO","SARL CHEMILLO","SARL CHOLO","SARL DUNES",
+"SARL ECUME","SAS FORMIO","SARL MARAIS","SARL MUDO","SARL NIORTO"];
+var GDO_MARKERS=["CHATO","CHEMILLO","CHOLO","DUNES","ECUME","FORMIO","MARAIS","MUDO","NIORTO"];
+var MOIS=["JANVIER","FÉVRIER","MARS","AVRIL","MAI","JUIN","JUILLET","AOÛT","SEPTEMBRE","OCTOBRE","NOVEMBRE","DÉCEMBRE"];
+var BAREME_2026={3:0.329,4:0.406,5:0.436,6:0.465,7:0.497,8:0.497,9:0.497};
+var TYPES=[
+  {k:"ik",l:"Indemnités kilométriques"},{k:"deplacements",l:"Déplacements (péage, parking)"},
+  {k:"repas",l:"Repas"},{k:"postaux",l:"Frais postaux"},{k:"fournitures",l:"Fournitures administratives"},
+  {k:"petits",l:"Petits matériels"},{k:"divers",l:"Divers"},{k:"hotelTrain",l:"Hôtel + Train"}];
+function typeLabel(k){for(var i=0;i<TYPES.length;i++)if(TYPES[i].k===k)return TYPES[i].l;return k;}
+/* 'deruy' est conservé uniquement pour terminer une ancienne note déjà engagée dans l'ancien circuit */
+var ROLE_LABELS={directeur:'Directeur',reseau:'Directeur réseau',deruy:'Julien DERUY'};
+
+/* ===== HELPERS ===== */
+function ge(id){return document.getElementById(id)}
+function gv(id){var e=ge(id);return e?(e.value||"").trim():""}
+function num(n){return (+n)||0}
+function eur(n){return (Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
+function taux(cv){var c=Math.round(+cv)||3;if(c<3)c=3;if(c>9)c=9;return BAREME_2026[c];}
+function spin(on,txt){ge('spinTxt').textContent=txt||'Patientez…';ge('spin').classList.toggle('on',!!on);}
+function todayFR(){return new Date().toLocaleDateString('fr-FR');}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function autoGrow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px';}
+function isGdo(soc){var s=(soc||'').toUpperCase();for(var i=0;i<GDO_MARKERS.length;i++)if(s.indexOf(GDO_MARKERS[i])!==-1)return true;return false;}
+function isSiege(soc){return (soc||'').toUpperCase().indexOf('EDGARD DEVELOPPEMENT')!==-1;}
+/* Circuit normal : collaborateur -> directeur -> (directeur réseau pour la GdO) -> COMPTABILITÉ.
+   Cas « je suis directeur » (auto-déclaré) : saute l'étape "directeur du magasin" (ce serait soi-même)
+   et part directement au niveau au-dessus — Directeur réseau pour la GdO, Julien Deruy pour Edgard
+   (depuis le 2026-10-22 : avant, un directeur Edgard auto-déclaré partait direct en comptabilité sans
+   aucune validation supérieure, seul cas du circuit sans second regard).
+   Doit rester identique à la logique du workflow n8n « NDF - Etape signature (routage automatique) ». */
+function collabEstFinal(soc,estDir){ return isSiege(soc); }
+function etapeEstFinale(role,soc){ return role==='reseau' || role==='deruy' || (role==='directeur' && !isGdo(soc)); }
+var ligneSeq=0;
+
+/* ===== SELECTS ===== */
+function fillSelect(id,arr){var s=ge(id);s.innerHTML='';arr.forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o);});}
+function updateRoute(){
+  var soc=gv('soc'),gdo=isGdo(soc),estDir=!!(ge('estDirecteur')&&ge('estDirecteur').checked);
+  var txt;
+  if(isSiege(soc)) txt='➜ Circuit : <b>Votre signature</b> → <b>Comptabilité</b>';
+  else if(gdo) txt = estDir
+    ? '➜ Circuit : <b>Directeur réseau</b> → <b>Comptabilité</b>'
+    : '➜ Circuit : <b>Directeur du magasin</b> → <b>Directeur réseau</b> → <b>Comptabilité</b>';
+  else txt = estDir
+    ? '➜ Circuit : <b>Votre signature</b> → <b>Julien Deruy</b> → <b>Comptabilité</b>'
+    : '➜ Circuit : <b>Directeur du magasin</b> → <b>Comptabilité</b>';
+  ge('routebox').innerHTML=txt;
+}
+function initSelects(){
+  fillSelect('soc',SOCIETES);fillSelect('mois',MOIS);
+  var y=new Date().getFullYear(),yrs=[];for(var i=y-1;i<=y+2;i++)yrs.push(String(i));
+  fillSelect('annee',yrs);ge('annee').value=String(y);ge('mois').value=MOIS[new Date().getMonth()];
+  updateRoute();
+}
+
+/* ===== LIGNES ===== */
+function typeOptions(sel){return TYPES.map(function(t){return '<option value="'+t.k+'"'+(t.k===sel?' selected':'')+'>'+t.l+'</option>';}).join('');}
+function ligneHTML(id){
+  return '<div class="ligne" id="ligne-'+id+'">'+
+    '<div class="lh"><b>Dépense</b><button class="del-ligne" data-del="'+id+'">Supprimer</button></div>'+
+    '<div class="l-row">'+
+      '<div class="field"><label>Type de dépense</label><select data-f="type" data-id="'+id+'">'+typeOptions('deplacements')+'</select></div>'+
+      '<div class="field"><label>Date du justificatif</label><input data-f="date" data-id="'+id+'" type="date"></div>'+
+    '</div>'+
+    '<div class="field"><label>Motif / Descriptif</label><textarea data-f="motif" data-id="'+id+'" rows="1" placeholder="Ex : déjeuner client, péage A6…"></textarea></div>'+
+    '<div class="amt-zone" data-zone="'+id+'"></div>'+
+  '</div>';
+}
+function renderAmtZone(id){
+  var l=ge('ligne-'+id);var type=l.querySelector('[data-f="type"]').value;var z=l.querySelector('[data-zone="'+id+'"]');
+  if(type==='ik'){z.className='amt-zone amt-1';
+    z.innerHTML='<div class="field"><label>Km parcourus</label><input class="amount" data-f="km" data-id="'+id+'" type="number" step="1" min="0" inputmode="numeric" placeholder="0"><div class="km-hint" data-ik="'+id+'"></div></div>';}
+  else if(type==='hotelTrain'){z.className='amt-zone amt-1';
+    z.innerHTML='<div class="field"><label>Montant TTC (TVA non récupérable)</label><input class="amount" data-f="ttc" data-id="'+id+'" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"><div class="ht-warn">ℹ️ Saisir le montant <b>TTC</b> (la TVA hôtel/train n\'est pas récupérable).</div></div>';}
+  else{z.className='amt-zone amt-3';
+    z.innerHTML='<div class="field"><label>Montant HT</label><input class="amount" data-f="ht" data-id="'+id+'" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></div>'+
+      '<div class="field"><label>TVA</label><input class="amount" data-f="tva" data-id="'+id+'" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></div>'+
+      '<div class="field"><label>Montant TTC</label><input class="amount ro" data-f="ttc-show" data-id="'+id+'" readonly placeholder="0,00 €"></div>';}
+  z.querySelectorAll('input').forEach(function(inp){inp.addEventListener('input',recalc);});
+  recalc();
+}
+function addLigne(data){
+  var id=++ligneSeq;var div=document.createElement('div');div.innerHTML=ligneHTML(id);ge('lignes').appendChild(div.firstChild);
+  var l=ge('ligne-'+id);var selType=l.querySelector('[data-f="type"]');
+  if(data&&data.type)selType.value=data.type;
+  if(data){if(data.date)l.querySelector('[data-f="date"]').value=data.date;if(data.motif)l.querySelector('[data-f="motif"]').value=data.motif;}
+  renderAmtZone(id);
+  selType.addEventListener('change',function(){if(this.value==='hotelTrain')alert("Pour Hôtel / Train : saisissez bien le montant TTC (la TVA n'est pas récupérable).");renderAmtZone(id);});
+  l.querySelector('[data-f="date"]').addEventListener('input',recalc);
+  var mo=l.querySelector('[data-f="motif"]');mo.addEventListener('input',function(){autoGrow(mo);recalc();});
+  l.querySelector('[data-del="'+id+'"]').addEventListener('click',function(){l.remove();recalc();});
+  autoGrow(mo);recalc();
+}
+function lineTTC(l,t){if(l.type==='ik')return Math.round(num(l.km)*t*100)/100;if(l.type==='hotelTrain')return Math.round(num(l.ttc)*100)/100;return Math.round((num(l.ht)+num(l.tva))*100)/100;}
+function readLignes(){var out=[];
+  ge('lignes').querySelectorAll('.ligne').forEach(function(l){
+    var type=l.querySelector('[data-f="type"]').value;var o={type:type,date:l.querySelector('[data-f="date"]').value,motif:l.querySelector('[data-f="motif"]').value,km:0,ht:0,tva:0,ttc:0};
+    var z=l.querySelector('[data-zone]');
+    if(type==='ik')o.km=num((z.querySelector('[data-f="km"]')||{}).value);
+    else if(type==='hotelTrain')o.ttc=num((z.querySelector('[data-f="ttc"]')||{}).value);
+    else{o.ht=num((z.querySelector('[data-f="ht"]')||{}).value);o.tva=num((z.querySelector('[data-f="tva"]')||{}).value);}
+    out.push(o);});
+  return out;
+}
+
+/* ===== CALCULS ===== */
+function recalc(){
+  var lignes=readLignes();var cv=num(gv('cv'));var t=taux(cv);var totKm=0,byType={},totTVA=0,totTTC=0;
+  lignes.forEach(function(l){var ttc=lineTTC(l,t);l.ttc=ttc;
+    if(l.type==='ik')totKm+=num(l.km);
+    if(l.type!=='ik'&&l.type!=='hotelTrain')totTVA+=num(l.tva);
+    byType[l.type]=(byType[l.type]||0)+ttc;totTTC+=ttc;});
+  ge('lignes').querySelectorAll('.ligne').forEach(function(l){
+    var type=l.querySelector('[data-f="type"]').value;var z=l.querySelector('[data-zone]');
+    if(type==='ik'){var km=num((z.querySelector('[data-f="km"]')||{}).value);var el=z.querySelector('[data-ik]');
+      if(el)el.textContent=km>0?('Indemnité : '+km+' km × '+t.toLocaleString('fr-FR')+' € = '+eur(km*t)):'';}
+    else if(type!=='hotelTrain'){var show=z.querySelector('[data-f="ttc-show"]');
+      if(show){var ht=num((z.querySelector('[data-f="ht"]')||{}).value),tv=num((z.querySelector('[data-f="tva"]')||{}).value);show.value=eur(ht+tv);}}});
+  ge('ikSummary').innerHTML=totKm>0?('<b>'+totKm+' km</b> × <b>'+t.toLocaleString('fr-FR')+' €</b> (CV '+Math.min(Math.max(Math.round(cv)||3,3),9)+') = <b style="color:var(--accent)">'+eur(totKm*t)+'</b>'):'Aucun trajet véhicule saisi.';
+  var rows='';TYPES.forEach(function(ty){if(byType[ty.k]>0)rows+='<div class="row"><span>'+ty.l+'</span><span>'+eur(byType[ty.k])+'</span></div>';});
+  if(!rows)rows='<div class="row"><span>Aucune dépense saisie</span><span>'+eur(0)+'</span></div>';
+  rows+='<div class="row tva"><span>Total TVA (récupérable)</span><span>'+eur(totTVA)+'</span></div>';
+  rows+='<div class="row grand"><span>TOTAL GÉNÉRAL TTC</span><span>'+eur(totTTC)+'</span></div>';
+  ge('totaux').innerHTML=rows;
+  return {lignes:lignes,cv:cv,totTTC:totTTC};
+}
+
+/* ===== JUSTIFICATIFS ===== */
+var justificatifs=[]; // {nomFichier, webUrl, statut:'envoi'|'ok'|'erreur', _file}
+function dossierKey(){return (gv('nom')||'X').replace(/\s+/g,'')+'_'+(gv('prenom')||'X').replace(/\s+/g,'')+'_'+Date.now();}
+var DOSSIER_ID = null;
+function fileToBase64(file){return new Promise(function(resolve,reject){var r=new FileReader();r.onload=function(){resolve(r.result.split(',')[1]);};r.onerror=reject;r.readAsDataURL(file);});}
+function renderJustList(){
+  var box=ge('justList');box.innerHTML='';
+  justificatifs.forEach(function(j,idx){
+    var cls='just-item'+(j.statut==='ok'?' up':'')+(j.statut==='erreur'?' err':'');
+    var div=document.createElement('div');div.className=cls;
+    var icon=/\.pdf$/i.test(j.nomFichier)?'📄':'🖼️';
+    var stTxt=j.statut==='ok'?'✅ Envoyé':(j.statut==='erreur'?'⚠️ Échec de l\'envoi':(j.statut==='compression'?'⏳ Compression…':'⏳ Envoi…'));
+    div.innerHTML='<div class="ic">'+icon+'</div><div class="nm">'+esc(j.nomFichier)+'</div>'+
+      '<div class="st">'+stTxt+'</div>'+
+      (j.statut==='erreur'?'<button class="retry" data-retry="'+idx+'">Réessayer</button>':'')+
+      '<button class="rm" data-idx="'+idx+'">×</button>';
+    box.appendChild(div);
+  });
+  box.querySelectorAll('.rm').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var idx=+this.dataset.idx;var removed=justificatifs[idx];
+      if(removed)totalJustifBytes=Math.max(0,totalJustifBytes-(removed.sizeBytes||0));
+      justificatifs.splice(idx,1);renderJustList();
+    });
+  });
+  box.querySelectorAll('[data-retry]').forEach(function(btn){
+    btn.addEventListener('click',function(){retryUpload(+this.dataset.retry);});
+  });
+}
+function uploadOne(entry){
+  entry.statut='envoi';renderJustList();
+  var httpOk=false;
+  return fileToBase64(entry._file).then(function(b64){
+    return fetch(URL_UPLOAD,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contenu_base64:b64,nom_fichier:entry._file.name,type_mime:entry._file.type||'application/octet-stream',dossier:DOSSIER_ID})});
+  }).then(function(r){
+    httpOk=r.ok;
+    return r.json().catch(function(){return {};});
+  }).then(function(res){
+    // Un envoi n'est validé que si la requête HTTP a réussi ET que le backend renvoie
+    // un lien webUrl exploitable. Sans ce contrôle, une erreur backend (ex : jeton
+    // OneDrive expiré) est silencieusement traitée comme un succès, ce qui produit
+    // un lien de justificatif cassé une fois la note de frais transmise.
+    if(httpOk && res && res.ok!==false && res.webUrl){
+      entry.webUrl=res.webUrl;entry.statut='ok';
+    } else {
+      entry.webUrl=null;entry.statut='erreur';
+    }
+    renderJustList();
+  }).catch(function(){
+    entry.webUrl=null;entry.statut='erreur';renderJustList();
+  });
+}
+function retryUpload(idx){
+  var entry=justificatifs[idx];if(!entry)return;
+  uploadOne(entry);
+}
+var totalJustifBytes=0; // somme des justificatifs déjà acceptés (après compression pour les photos) — verrou MAX_TOTAL_JUSTIF_BYTES
+function handleJustFiles(files){
+  if(!DOSSIER_ID) DOSSIER_ID=dossierKey();
+  Array.prototype.forEach.call(files,function(file){
+    if(file.size>MAX_SIZE){alert('Le fichier "'+file.name+'" dépasse 15 Mo.');return;}
+    var entry={nomFichier:file.name,webUrl:null,statut:'compression',_file:file,sizeBytes:0};
+    justificatifs.push(entry);renderJustList();
+    prepareJustifFile(file).then(function(res){
+      var idx=justificatifs.indexOf(entry);
+      if(idx<0)return; // retiré entre-temps (collaborateur a cliqué sur ×)
+      if(totalJustifBytes+res.sizeBytes>MAX_TOTAL_JUSTIF_BYTES){
+        justificatifs.splice(idx,1);renderJustList();
+        var mo=Math.round(MAX_TOTAL_JUSTIF_BYTES/1024/1024);
+        alert('« '+file.name+' » est refusé : avec ce fichier, le total des justificatifs de cette note dépasserait '+mo+' Mo (même après compression des photos). Retirez un justificatif, ou scindez cette note de frais en plusieurs envois, avant d\'ajouter celui-ci.');
+        return;
+      }
+      entry._file=res.file;entry.nomFichier=res.file.name;entry.sizeBytes=res.sizeBytes;
+      totalJustifBytes+=res.sizeBytes;
+      uploadOne(entry);
+    });
+  });
+}
+
+/* ===== SIGNATURES ===== */
+var SVGNS='http://www.w3.org/2000/svg';
+function pathEl(stroke){var p=document.createElementNS(SVGNS,'path');var d='M '+stroke[0][0]+' '+stroke[0][1];
+  for(var i=1;i<stroke.length;i++)d+=' L '+stroke[i][0]+' '+stroke[i][1];
+  p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke','#0b3d62');p.setAttribute('stroke-width','2.4');
+  p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');return p;}
+function createSigPad(areaId,hintId){
+  var pad={strokes:[],svg:null,drawing:false,cur:null};
+  function area(){return ge(areaId);}
+  function build(){var a=area();if(!a)return;a.querySelectorAll('svg').forEach(function(s){s.remove();});
+    pad.svg=document.createElementNS(SVGNS,'svg');pad.svg.setAttribute('viewBox','0 0 600 155');pad.svg.setAttribute('preserveAspectRatio','none');
+    a.appendChild(pad.svg);pad.strokes=[];pad.cur=null;if(ge(hintId))ge(hintId).style.display='block';}
+  function pt(e){var r=area().getBoundingClientRect();var cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;var cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top;return [Math.round(cx/r.width*600),Math.round(cy/r.height*155)];}
+  function start(e){e.preventDefault();pad.drawing=true;if(ge(hintId))ge(hintId).style.display='none';pad.cur=[pt(e)];}
+  function move(e){if(!pad.drawing)return;e.preventDefault();pad.cur.push(pt(e));if(pad.cur._path)pad.cur._path.remove();var p=pathEl(pad.cur);pad.svg.appendChild(p);pad.cur._path=p;}
+  function end(){if(!pad.drawing)return;pad.drawing=false;if(pad.cur&&pad.cur.length>1){delete pad.cur._path;var thin=[pad.cur[0]];
+    for(var i=1;i<pad.cur.length;i++){var a=thin[thin.length-1],b=pad.cur[i];if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])>=4)thin.push(b);}
+    if(thin[thin.length-1]!==pad.cur[pad.cur.length-1])thin.push(pad.cur[pad.cur.length-1]);pad.strokes.push(thin);}pad.cur=null;}
+  var a=area();
+  a.addEventListener('mousedown',start);a.addEventListener('mousemove',move);window.addEventListener('mouseup',end);
+  a.addEventListener('touchstart',start,{passive:false});a.addEventListener('touchmove',move,{passive:false});a.addEventListener('touchend',end);
+  build();
+  return {build:build,get:function(){return pad.strokes.slice();},has:function(){return pad.strokes.length>0;}};
+}
+var padC,padX;
+function sigSVGString(strokes){
+  if(!strokes||!strokes.length)return '<div style="height:58px;display:flex;align-items:center;justify-content:center;color:#bbb;font-style:italic;font-size:11px">Non signé</div>';
+  var paths='';strokes.forEach(function(st){if(st.length<1)return;var d='M '+st[0][0]+' '+st[0][1];for(var i=1;i<st.length;i++)d+=' L '+st[i][0]+' '+st[i][1];
+    paths+='<path d="'+d+'" fill="none" stroke="#0b3d62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';});
+  return '<svg viewBox="0 0 600 155" preserveAspectRatio="xMidYMid meet" style="height:58px;width:100%;background:#fff">'+paths+'</svg>';
+}
+
+/* ===== DOCUMENT PDF ===== */
+function docHTML(p){
+  var t=taux(p.cv||3);var byType={},totTVA=0,totTTC=0;var rowsTbl='';
+  (p.lignes||[]).forEach(function(l){var ttc=lineTTC(l,t);
+    if(l.type!=='ik'&&l.type!=='hotelTrain')totTVA+=num(l.tva);
+    byType[l.type]=(byType[l.type]||0)+ttc;totTTC+=ttc;
+    var htC,tvaC;
+    if(l.type==='ik'){htC=num(l.km)+' km × '+t.toLocaleString('fr-FR')+' €';tvaC='—';}
+    else if(l.type==='hotelTrain'){htC='— (TTC)';tvaC='non récup.';}
+    else{htC=eur(l.ht);tvaC=eur(l.tva);}
+    var dt=l.date?l.date.split('-').reverse().join('/'):'';
+    rowsTbl+='<tr><td style="border:1px solid #d8dee6;padding:6px 8px;vertical-align:top">'+esc(dt)+'</td>'+
+      '<td style="border:1px solid #d8dee6;padding:6px 8px;vertical-align:top">'+esc(typeLabel(l.type))+'</td>'+
+      '<td style="border:1px solid #d8dee6;padding:6px 8px;vertical-align:top;word-break:break-word">'+esc(l.motif)+'</td>'+
+      '<td style="border:1px solid #d8dee6;padding:6px 8px;text-align:right;white-space:nowrap">'+htC+'</td>'+
+      '<td style="border:1px solid #d8dee6;padding:6px 8px;text-align:right;white-space:nowrap">'+tvaC+'</td>'+
+      '<td style="border:1px solid #d8dee6;padding:6px 8px;text-align:right;white-space:nowrap">'+eur(ttc)+'</td></tr>';});
+  var recap='';TYPES.forEach(function(ty){if(byType[ty.k]>0)recap+='<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.15)"><span>'+ty.l+'</span><span>'+eur(byType[ty.k])+'</span></div>';});
+  recap+='<div style="display:flex;justify-content:space-between;padding:4px 0;font-weight:700;color:#ffe9a8"><span>Total TVA (récupérable)</span><span>'+eur(totTVA)+'</span></div>';
+  recap+='<div style="display:flex;justify-content:space-between;padding:8px 0 0;margin-top:6px;border-top:2px solid rgba(255,255,255,.4);font-size:17px;font-weight:800"><span>TOTAL GÉNÉRAL TTC</span><span>'+eur(totTTC)+'</span></div>';
+  var th='border:1px solid #d8dee6;background:#eef2f6;color:#0b3d62;padding:6px 8px;font-size:11px;';
+
+  var sigBlocks=[['sigC','Collaborateur'],['sigD','Directeur'],['sigR','Directeur réseau'],['sigJ','Julien DERUY']];
+  var sigsHTML='';
+  sigBlocks.forEach(function(sb){
+    if(!p[sb[0]])return;
+    sigsHTML+='<div style="border:1px solid #d8dee6;border-radius:8px;padding:8px;text-align:center"><div style="font-size:11px;color:#5b6470;font-weight:600;margin-bottom:4px">'+sb[1]+'</div>'+sigSVGString(p[sb[0]])+'<div style="font-size:10px;color:#9aa3ae">'+esc(p.ts||'')+'</div></div>';
+  });
+  var justHTML='';
+  if(p.justificatifs&&p.justificatifs.length){
+    justHTML='<div style="margin-top:12px;font-size:11px;color:#5b6470"><b>Justificatifs joints :</b> '+p.justificatifs.map(function(j){return esc(j.nomFichier);}).join(', ')+'</div>';
+  }
+
+  return ''+
+  '<div style="padding:18px;font-family:-apple-system,Segoe UI,Arial,sans-serif;color:#1c2530;font-size:12px;background:#fff">'+
+    '<div style="border-bottom:2px solid #0b3d62;padding-bottom:8px;margin-bottom:12px">'+
+      '<div style="font-size:18px;font-weight:800;color:#0b3d62">NOTE DE FRAIS</div>'+
+      '<div style="font-size:12px;color:#5b6470">Edgard Opticiens · Générale d\'Optique</div></div>'+
+    '<div style="margin-bottom:12px;font-size:13px;line-height:1.7">'+
+      '<div><b>Société :</b> '+esc(p.soc||'')+'</div>'+
+      '<div><b>Nom et prénom :</b> '+esc(p.nom||'')+' '+esc(p.prenom||'')+'</div>'+
+      '<div><b>Mois et année :</b> '+esc(p.mois||'')+' '+esc(p.annee||'')+'</div>'+
+    '</div>'+
+    '<table style="width:100%;border-collapse:collapse">'+
+      '<tr><th style="'+th+'text-align:left">Date</th><th style="'+th+'text-align:left">Type</th><th style="'+th+'text-align:left">Motif</th>'+
+      '<th style="'+th+'text-align:right">HT</th><th style="'+th+'text-align:right">TVA</th><th style="'+th+'text-align:right">TTC</th></tr>'+rowsTbl+'</table>'+
+    '<div style="margin-top:12px;background:linear-gradient(135deg,#0b3d62,#155a8a);color:#fff;border-radius:10px;padding:12px;font-size:13px">'+recap+'</div>'+
+    justHTML+
+    '<div style="display:grid;grid-template-columns:repeat('+sigBlocks.filter(function(sb){return !!p[sb[0]];}).length+',1fr);gap:10px;margin-top:14px">'+sigsHTML+'</div>'+
+  '</div>';
+}
+function fileNameFor(s){return 'NDF_'+(s.soc||'').replace(/\s+/g,'')+'_'+(s.nom||'')+'_'+(s.prenom||'')+'_'+(s.mois||'')+(s.annee||'')+'.pdf';}
+function genPDF(state){
+  return new Promise(function(resolve,reject){
+    spin(true,'Génération du PDF…');
+    ge('printDoc').innerHTML=docHTML(state);
+    setTimeout(function(){
+      html2canvas(ge('printDoc'),{scale:2,backgroundColor:'#ffffff',useCORS:true}).then(function(canvas){
+        var jsPDF=window.jspdf.jsPDF;var pdf=new jsPDF('p','mm','a4');
+        var pw=210,ph=297,m=8,iw=pw-2*m;var ih=canvas.height*iw/canvas.width;var img=canvas.toDataURL('image/jpeg',0.92);
+        if(ih<=ph-2*m){pdf.addImage(img,'JPEG',m,m,iw,ih);}
+        else{var remaining=ih,offset=0;while(remaining>0){pdf.addImage(img,'JPEG',m,m-offset,iw,ih);remaining-=(ph-2*m);offset+=(ph-2*m);if(remaining>0)pdf.addPage();}}
+        ge('printDoc').innerHTML='';spin(false);resolve(pdf);
+      }).catch(function(err){ge('printDoc').innerHTML='';spin(false);reject(err);});
+    },60);
+  });
+}
+function pdfToBase64(pdf){return pdf.output('datauristring').split(',')[1];}
+
+/* ===== FUSION NOTE + JUSTIFICATIFS (un seul PDF) ===== */
+function b64ToBytes(b64){var bin=atob(b64),n=bin.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=bin.charCodeAt(i);return u;}
+function bytesToB64(u8){var s='',CH=0x8000;for(var i=0;i<u8.length;i+=CH)s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));return btoa(s);}
+function fetchJustif(i,nom,essais){
+  return fetch(URL_JUSTIF+'?id='+encodeURIComponent(ETAPE_ID)+'&i='+i).then(function(r){
+    if(!r.ok)throw new Error('http '+r.status);return r.json();
+  }).then(function(res){
+    if(res&&res.ok&&res.files&&res.files.length)return res.files[0];
+    throw new Error('vide');
+  }).catch(function(e){
+    if(essais>1)return fetchJustif(i,nom,essais-1);
+    var er=new Error('fetch');er.userMsg='Impossible de récupérer le justificatif « '+nom+' ». Vérifiez votre connexion et réessayez.';throw er;
+  });
+}
+/* Réduit une photo (JPG/PNG) : IMG_MAX_DIM px max, JPEG qualité IMG_QUALITY — évite un PDF final trop lourd */
+function imgToJpegBytes(bytes,mime){
+  return new Promise(function(resolve,reject){
+    var url=URL.createObjectURL(new Blob([bytes],{type:mime}));var im=new Image();
+    im.onload=function(){
+      try{
+        var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,IMG_MAX_DIM/Math.max(w,h));
+        var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+        var cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(im,0,0,c.width,c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(b){if(!b){reject(new Error('blob'));return;}var fr=new FileReader();fr.onload=function(){resolve(new Uint8Array(fr.result));};fr.onerror=reject;fr.readAsArrayBuffer(b);},'image/jpeg',IMG_QUALITY);
+      }catch(e){URL.revokeObjectURL(url);reject(e);}
+    };
+    im.onerror=function(){URL.revokeObjectURL(url);reject(new Error('img'));};
+    im.src=url;
+  });
+}
+function fileToBytes(file){return new Promise(function(resolve,reject){var r=new FileReader();r.onload=function(){resolve(new Uint8Array(r.result));};r.onerror=reject;r.readAsArrayBuffer(file);});}
+/* Compresse une photo DES L'AJOUT par le collaborateur (et non plus seulement a l'assemblage
+   final) : on connait ainsi la taille reelle tout de suite, pour le verrou MAX_TOTAL_JUSTIF_BYTES,
+   et c'est cette version compressee qui part sur OneDrive. Les PDF ne sont pas recompresses
+   (pas de moteur de rendu PDF cote client) : leur taille brute est comptee telle quelle.*/
+function prepareJustifFile(file){
+  var estImage=/^image\//.test(file.type)||/\.(jpe?g|png)$/i.test(file.name);
+  if(!estImage)return Promise.resolve({file:file,sizeBytes:file.size});
+  return fileToBytes(file).then(function(bytes){
+    return imgToJpegBytes(bytes,file.type||'image/jpeg');
+  }).then(function(jpg){
+    var blob=new Blob([jpg],{type:'image/jpeg'});
+    var newName=file.name.replace(/\.[^.]+$/,'')+'.jpg';
+    var newFile=new File([blob],newName,{type:'image/jpeg'});
+    return {file:newFile,sizeBytes:newFile.size};
+  }).catch(function(){
+    return {file:file,sizeBytes:file.size}; // image illisible : on retombe sur le fichier d'origine
+  });
+}
+function addImagePage(doc,jpgBytes){
+  return doc.embedJpg(jpgBytes).then(function(img){
+    var PW=595.28,PH=841.89,M=24;var sc=Math.min((PW-2*M)/img.width,(PH-2*M)/img.height,1);
+    var w=img.width*sc,h=img.height*sc;var pg=doc.addPage([PW,PH]);
+    pg.drawImage(img,{x:(PW-w)/2,y:PH-M-h,width:w,height:h});
+  });
+}
+function addFileToDoc(doc,f){
+  var bytes=b64ToBytes(f.base64);
+  if(bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46){ // %PDF
+    return PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true}).then(function(src){
+      return doc.copyPages(src,src.getPageIndices());
+    }).then(function(pages){pages.forEach(function(pg){doc.addPage(pg);});});
+  }
+  var mime=(bytes[0]===0x89&&bytes[1]===0x50)?'image/png':'image/jpeg';
+  return imgToJpegBytes(bytes,mime).catch(function(){
+    if(mime==='image/jpeg')return bytes; // JPEG brut en secours
+    throw new Error('image illisible');
+  }).then(function(jpg){return addImagePage(doc,jpg);});
+}
+function addPlaceholder(doc,j){
+  var PW=595.28,PH=841.89;
+  return doc.embedFont(PDFLib.StandardFonts.Helvetica).then(function(font){
+    var pg=doc.addPage([PW,PH]);
+    function clean(t){return String(t||'').replace(/[^\x20-\x7E\xA0-\xFF]/g,'?');}
+    pg.drawText(clean('Justificatif non integre dans ce PDF'),{x:40,y:PH-80,size:16,font:font});
+    pg.drawText(clean('Fichier : '+(j.nomFichier||'')),{x:40,y:PH-110,size:11,font:font});
+    pg.drawText(clean('Format non pris en charge - consulter le lien dans le mail.'),{x:40,y:PH-130,size:11,font:font});
+  });
+}
+/* Retourne le PDF final en base64 : note de frais + tous les justificatifs.
+   locals = (facultatif) justificatifs encore en mémoire dans le navigateur : utilisé quand la note n'est pas
+   encore enregistrée sur le serveur (cas où le collaborateur est le dernier signataire). */
+function mergeJustifs(pdf,locals){
+  var list=locals
+    ? locals.filter(function(j){return j&&j._file&&j.statut==='ok';})
+    : (ETAPE_STATE.justificatifs||[]).filter(function(j){return j&&j.webUrl;});
+  if(!list.length)return Promise.resolve(pdfToBase64(pdf));
+  if(!window.PDFLib){var e0=new Error('lib');e0.userMsg="Le module d'assemblage PDF n'a pas pu se charger. Rechargez la page et réessayez.";return Promise.reject(e0);}
+  spin(true,'Assemblage des justificatifs…');
+  return PDFLib.PDFDocument.load(pdf.output('arraybuffer')).then(function(doc){
+    var chain=Promise.resolve();
+    list.forEach(function(j,i){
+      chain=chain.then(function(){
+        spin(true,'Justificatif '+(i+1)+'/'+list.length+'…');
+        var getFile=locals
+          ? fileToBase64(j._file).then(function(b){return {base64:b};})
+          : fetchJustif(i,j.nomFichier||'justificatif',2);
+        return getFile.then(function(f){
+          return addFileToDoc(doc,f).catch(function(){return addPlaceholder(doc,j);});
+        });
+      });
+    });
+    return chain.then(function(){return doc.save();});
+  }).then(function(bytes){
+    spin(false);
+    if(bytes.length>MAX_FINAL_BYTES){
+      // La note part TOUJOURS en un seul fichier (note + justificatifs) — jamais en note seule
+      // avec des liens à la place. Le verrou MAX_TOTAL_JUSTIF_BYTES à l'ajout des justificatifs
+      // est censé rendre ce cas impossible ; s'il se produit malgré tout (ex : note créée avant
+      // ce correctif), on bloque plutôt que d'envoyer une note incomplète.
+      var e2=new Error('trop volumineux');
+      e2.userMsg="La note de frais complète (texte + justificatifs) dépasse encore la taille maximale autorisée, même après compression. Retirez ou remplacez un justificatif (ex : une photo très volumineuse) avant de réessayer.";
+      throw e2;
+    }
+    return bytesToB64(bytes);
+  }).catch(function(e){spin(false);throw e;});
+}
+
+/* ===== MODE NOUVEAU : ENVOI ===== */
+function validerNouveau(){
+  var err=ge('errNouveau');err.style.display='none';
+  if(!gv('nom')||!gv('prenom')){err.textContent='Renseignez le nom et le prénom.';err.style.display='block';return false;}
+  if(!padC.has()){err.textContent='Merci de signer avant d\'envoyer.';err.style.display='block';return false;}
+  var enAttente=justificatifs.filter(function(j){return j.statut==='envoi'||j.statut==='compression';});
+  if(enAttente.length){err.textContent='Patientez, certains justificatifs sont encore en cours de compression/envoi.';err.style.display='block';return false;}
+  var enErreur=justificatifs.filter(function(j){return j.statut==='erreur';});
+  if(enErreur.length){err.textContent='L\'envoi d\'un ou plusieurs justificatifs a échoué (voir « Réessayer » ci-dessus). Corrigez avant d\'envoyer la note de frais.';err.style.display='block';return false;}
+  return true;
+}
+function envoyerNouveau(){
+  if(!validerNouveau())return;
+  var btn=ge('btnEnvoi');btn.disabled=true;btn.textContent='Envoi en cours…';
+  var c=recalc();
+  var state={soc:gv('soc'),nom:gv('nom'),prenom:gv('prenom'),mois:gv('mois'),annee:gv('annee'),
+    email:gv('collabEmail'),
+    cv:c.cv,lignes:c.lignes,sigC:padC.get(),ts:todayFR(),
+    justificatifs:justificatifs.filter(function(j){return j.statut==='ok';}).map(function(j){return {nomFichier:j.nomFichier,webUrl:j.webUrl};})};
+  var estDir=ge('estDirecteur').checked;
+  var estFinal=collabEstFinal(state.soc,estDir);
+  var echec=function(msg){
+    spin(false);
+    ge('errNouveau').textContent=msg||"L'envoi n'a pas abouti. Réessayez, ou contactez le service RH.";
+    ge('errNouveau').style.display='block';btn.disabled=false;btn.textContent='✅ Signer & envoyer la note de frais';
+  };
+  var poster=function(pdfB64){
+    fetch(URL_ETAPE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      etape_terminee:'collaborateur',est_directeur:estDir,
+      nom:state.nom,prenom:state.prenom,societe:state.soc,payload:state,pdf_base64:pdfB64||null
+    })}).then(function(r){return r.json();}).then(function(res){
+      afficherOk(estFinal?'Votre note de frais signée a bien été envoyée à la comptabilité.':'Votre note de frais a bien été transmise pour signature.');
+      clearNouveauFormSilent();
+    }).catch(function(){ echec(); });
+  };
+  if(estFinal){
+    // Pas d'autre signataire : le PDF complet (note + justificatifs) part directement à la comptabilité.
+    genPDF(state).then(function(pdf){return mergeJustifs(pdf,justificatifs);}).then(function(b64){poster(b64);}).catch(function(e){
+      echec((e&&e.userMsg)||'Erreur lors de la génération du PDF.');
+    });
+  } else {
+    poster(null);
+  }
+}
+
+/* ===== MODE ETAPE ===== */
+var ETAPE_ID=null, ETAPE_ROLE=null, ETAPE_STATE=null;
+function chargerEtape(id){
+  fetch(URL_GET+'?id='+encodeURIComponent(id)).then(function(r){return r.json();}).then(function(res){
+    if(!res.ok){document.body.innerHTML='<div style="padding:40px;text-align:center;color:#5b6470">Lien invalide ou expiré.</div>';return;}
+    ETAPE_ID=id;ETAPE_STATE=res.payload;
+    var etape=res.etape;
+    ge('cardLoading').classList.add('hidden');
+    ge('modeEtape').classList.remove('hidden');
+
+    ge('etapeIdentite').innerHTML=
+      '<div class="grid g2"><div><label>Société</label><div class="readonly-field">'+esc(ETAPE_STATE.soc||res.societe||'')+'</div></div>'+
+      '<div><label>Collaborateur</label><div class="readonly-field">'+esc(ETAPE_STATE.prenom||'')+' '+esc(ETAPE_STATE.nom||'')+'</div></div></div>'+
+      '<div class="grid g2" style="margin-top:10px"><div><label>Mois</label><div class="readonly-field">'+esc(ETAPE_STATE.mois||'')+' '+esc(ETAPE_STATE.annee||'')+'</div></div>'+
+      '<div><label>Total TTC</label><div class="readonly-field" style="font-weight:700;color:var(--bleu)">'+eur((ETAPE_STATE.lignes||[]).reduce(function(s,l){return s+num(l.ttc);},0))+'</div></div></div>';
+
+    var t=taux(ETAPE_STATE.cv||3);
+    var rows=(ETAPE_STATE.lignes||[]).map(function(l){
+      return '<tr><td style="padding:5px 8px;border-bottom:1px solid var(--bord)">'+esc(typeLabel(l.type))+'</td>'+
+        '<td style="padding:5px 8px;border-bottom:1px solid var(--bord)">'+esc(l.motif||'')+'</td>'+
+        '<td style="padding:5px 8px;border-bottom:1px solid var(--bord);text-align:right">'+eur(lineTTC(l,t))+'</td></tr>';
+    }).join('');
+    // Un justificatif sans webUrl exploitable (échec d'envoi côté serveur, ancienne
+    // note antérieure à ce correctif, etc.) ne doit jamais produire de lien cassé :
+    // on affiche un message clair à la place plutôt qu'un <a href> invalide.
+    var justItemsHTML=(ETAPE_STATE.justificatifs||[]).map(function(j){
+      if(j.webUrl && /^https?:\/\//i.test(j.webUrl)){
+        return '<div><a href="'+esc(j.webUrl)+'" target="_blank" rel="noopener">📎 '+esc(j.nomFichier)+'</a></div>';
+      }
+      return '<div style="color:var(--rouge)">⚠️ '+esc(j.nomFichier||'Justificatif')+' — fichier indisponible (échec de l\'envoi, à redemander au collaborateur)</div>';
+    }).join('');
+    ge('etapeApercu').innerHTML='<table style="width:100%;border-collapse:collapse;font-size:13px">'+rows+'</table>'+
+      (ETAPE_STATE.justificatifs&&ETAPE_STATE.justificatifs.length?
+        '<div style="margin-top:10px"><label>Justificatifs</label>'+justItemsHTML+'</div>' : '<div class="note" style="margin-top:10px">Aucun justificatif joint.</div>');
+
+    var sigBlocks=[['sigC','Collaborateur'],['sigD','Directeur'],['sigR','Directeur réseau'],['sigJ','Julien DERUY']];
+    var sigsHTML='';
+    sigBlocks.forEach(function(sb){
+      if(!ETAPE_STATE[sb[0]])return;
+      sigsHTML+='<div class="prev-sig"><div class="who">'+sb[1]+'</div>'+sigSVGString(ETAPE_STATE[sb[0]])+'</div>';
+    });
+    ge('etapeSigsPrec').innerHTML=sigsHTML||'<div class="note">Aucune signature pour l\'instant.</div>';
+
+    if(etape==='termine'||!ROLE_LABELS[etape]){
+      ge('cardSignerEtape').classList.add('hidden');
+      ge('cardDejaFait').classList.remove('hidden');
+      return;
+    }
+    ETAPE_ROLE=etape;
+    ge('etapeRoleLabel').textContent=ROLE_LABELS[etape];
+    padX=createSigPad('sigAreaX','hintX');
+    ge('clrX').addEventListener('click',function(){padX.build();});
+    ge('btnValiderEtape').addEventListener('click',validerEtape);
+  }).catch(function(){
+    document.body.innerHTML='<div style="padding:40px;text-align:center;color:#5b6470">Erreur de chargement. Réessayez plus tard.</div>';
+  });
+}
+function validerEtape(){
+  var err=ge('errEtape');err.style.display='none';
+  if(!padX.has()){err.textContent='Merci de signer avant de transmettre.';err.style.display='block';return;}
+  var btn=ge('btnValiderEtape');btn.disabled=true;btn.textContent='Envoi en cours…';
+
+  var sigField=ETAPE_ROLE==='directeur'?'sigD':(ETAPE_ROLE==='reseau'?'sigR':'sigJ');
+  ETAPE_STATE[sigField]=padX.get();
+  ETAPE_STATE.ts=todayFR();
+
+  // Dernière signature : directeur (Edgard), directeur réseau (GdO) -> le PDF complet part à la comptabilité.
+  var isLast=etapeEstFinale(ETAPE_ROLE,ETAPE_STATE.soc);
+  var proceed=function(pdfB64){
+    fetch(URL_ETAPE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      id:ETAPE_ID,etape_terminee:ETAPE_ROLE,
+      nom:ETAPE_STATE.nom,prenom:ETAPE_STATE.prenom,societe:ETAPE_STATE.soc,
+      payload:ETAPE_STATE,pdf_base64:pdfB64||null
+    })}).then(function(r){return r.json();}).then(function(){
+      afficherOk(isLast?'La note de frais signée a été envoyée à la comptabilité.':'Votre signature a été transmise à l\'étape suivante.');
+    }).catch(function(){
+      err.textContent="L'envoi n'a pas abouti. Réessayez.";err.style.display='block';
+      btn.disabled=false;btn.textContent='✅ Signer & transmettre';
+    });
+  };
+  if(isLast){
+    genPDF(ETAPE_STATE).then(function(pdf){return mergeJustifs(pdf);}).then(function(b64){proceed(b64);}).catch(function(e){
+      spin(false);
+      err.textContent=(e&&e.userMsg)||'Erreur lors de la génération du PDF.';err.style.display='block';
+      btn.disabled=false;btn.textContent='✅ Signer & transmettre';
+    });
+  } else {
+    proceed(null);
+  }
+}
+
+/* Efface le formulaire "nouvelle note de frais" juste après l'envoi initial du collaborateur,
+   pour qu'un autre collaborateur sur un PC partagé en magasin ne voie pas ses données
+   (l'écran de confirmation masque déjà le formulaire ; ceci vide aussi ses champs en mémoire). */
+function clearNouveauFormSilent(){
+  ge('nom').value='';
+  ge('prenom').value='';
+  ge('collabEmail').value='';
+  ge('soc').selectedIndex=0;
+  ge('mois').selectedIndex=0;
+  ge('annee').selectedIndex=0;
+  ge('cv').value=3;
+  ge('estDirecteur').checked=false;
+  ge('lignes').innerHTML='';
+  addLigne();
+  justificatifs=[];
+  renderJustList();
+  if(padC&&padC.build)padC.build();
+  updateRoute();
+  recalc();
+}
+function afficherOk(msg){
+  ge('modeNouveau').classList.add('hidden');
+  ge('modeEtape').classList.add('hidden');
+  ge('cardLoading').classList.add('hidden');
+  ge('modeOk').classList.remove('hidden');
+  ge('okMsg').textContent=msg;
+}
+
+/* ===== INIT ===== */
+function init(){
+  var params=new URLSearchParams(location.search);
+  var id=params.get('id');
+  if(id){
+    chargerEtape(id);
+    return;
+  }
+  ge('cardLoading').classList.add('hidden');
+  ge('modeNouveau').classList.remove('hidden');
+  initSelects();
+  padC=createSigPad('sigAreaC','hintC');
+  ge('clrC').addEventListener('click',function(){padC.build();});
+  ge('addLigne').addEventListener('click',function(){addLigne();});
+  ge('cv').addEventListener('input',recalc);
+  ge('soc').addEventListener('change',updateRoute);
+  ge('estDirecteur').addEventListener('change',updateRoute);
+  ge('btnEnvoi').addEventListener('click',envoyerNouveau);
+  ge('justZone').addEventListener('click',function(){ge('justInput').click();});
+  ge('justInput').addEventListener('change',function(){handleJustFiles(this.files);this.value='';});
+  addLigne();
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+
+
+</body></html>
